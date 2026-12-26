@@ -80,8 +80,16 @@ export class Variables {
           `Circular variable reference detected: ${[...visited, variableName].join(' -> ')}`,
         );
       }
+      const current = record[variableName];
+      // The default value (`${NAME:-default}`) only applies when the
+      // variable is not defined or empty.
+      const replacement =
+        defaultValue !== undefined && (current == null || current === '')
+          ? defaultValue
+          : `${current}`;
       return this.interpolate(
-        value.replace(group, defaultValue || `${record[variableName]}` || ''),
+        // Use a replacer function so `$&`, `$'`, `$$`, etc. in the value are kept literally.
+        value.replace(group, () => replacement),
         record,
         new Set([...visited, variableName]),
       );
